@@ -17,10 +17,22 @@ from __future__ import annotations
 
 import logging
 import os
+import sys
 from typing import TYPE_CHECKING
 
 # Must be set **before** chromadb is imported anywhere in the process.
 os.environ.setdefault("ANONYMIZED_TELEMETRY", "False")
+
+# Workaround for Windows Application Control blocking cygrpc DLL in OpenTelemetry:
+# ChromaDB unconditionally imports OpenTelemetry's gRPC exporter at module load
+# time even when telemetry is disabled. If blocked by Windows App Control, stub it.
+if "opentelemetry.exporter.otlp.proto.grpc.trace_exporter" not in sys.modules:
+    try:
+        import opentelemetry.exporter.otlp.proto.grpc.trace_exporter  # noqa: F401
+    except Exception:
+        from unittest.mock import MagicMock
+
+        sys.modules["opentelemetry.exporter.otlp.proto.grpc.trace_exporter"] = MagicMock()
 
 import chromadb  # noqa: E402
 from langchain_chroma import Chroma  # noqa: E402

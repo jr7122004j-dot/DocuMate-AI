@@ -8,6 +8,7 @@ without requiring an active Ollama instance or Streamlit server.
 from __future__ import annotations
 
 import os
+import sys
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -15,6 +16,14 @@ from typing import Any
 
 # Ensure telemetry is disabled before any chromadb import across all tests
 os.environ.setdefault("ANONYMIZED_TELEMETRY", "False")
+
+if "opentelemetry.exporter.otlp.proto.grpc.trace_exporter" not in sys.modules:
+    try:
+        import opentelemetry.exporter.otlp.proto.grpc.trace_exporter  # noqa: F401
+    except Exception:
+        from unittest.mock import MagicMock
+
+        sys.modules["opentelemetry.exporter.otlp.proto.grpc.trace_exporter"] = MagicMock()
 
 import pytest
 from langchain_core.documents import Document
